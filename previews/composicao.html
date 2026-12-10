@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Composição das prévias (gerada por previews/gerar_previews.py)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=block">
+<style>
+  :root {
+    --papel: #ECEEE9; --papel-2: #E1E5DE; --cartao: #F6F7F4; --tinta: #18202D; --grafite: #475163;
+    --linha: rgba(24, 32, 45, 0.16); --linha-forte: rgba(24, 32, 45, 0.34);
+    --cobalto: #2B45D8; --cobalto-escuro: #1F34AE; --cobalto-claro: #DDE2FA; --marca-texto: #F2C230; --prejuizo: #B42318;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: var(--w); height: var(--h); overflow: hidden; }
+  body {
+    position: relative; color: var(--tinta); -webkit-font-smoothing: antialiased;
+    font-family: "Schibsted Grotesk", "Segoe UI", sans-serif;
+    background:
+      linear-gradient(rgba(24,32,45,.045) 1px, transparent 1px) 0 0 / 100% 36px,
+      linear-gradient(90deg, rgba(24,32,45,.045) 1px, transparent 1px) 0 0 / 36px 100%,
+      var(--papel);
+  }
+  .grifo { background: linear-gradient(transparent 58%, var(--marca-texto) 58%, var(--marca-texto) 93%, transparent 93%); padding: 0 0.05em; }
+  .chapeu { color: var(--grafite); font-weight: 600; letter-spacing: -0.005em; }
+  h1 { font-weight: 790; letter-spacing: -0.04em; line-height: 0.98; text-wrap: balance; }
+  .sub { line-height: 1.3; letter-spacing: -0.01em; }
+  .sub b { font-weight: 700; }
+
+  /* Faixa onde ficam os prints */
+  .palco { position: absolute; background: var(--papel-2); }
+
+  /* Janela de computador com o print real da tela de precificação (até a 5ª linha) */
+  .janela { position: absolute; background: #fff; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(24,32,45,.16), 0 2px 4px rgba(24,32,45,.08), 0 40px 80px -30px rgba(24,32,45,.5); }
+  .janela .barra { display: flex; align-items: center; gap: 8px; height: var(--bh); padding: 0 calc(var(--bh) * .45);
+    background: var(--papel-2); border-bottom: 1px solid var(--linha); }
+  .janela .barra i { width: calc(var(--bh) * .3); height: calc(var(--bh) * .3); border-radius: 50%; background: rgba(24,32,45,.2); }
+  .janela .barra span { margin-left: calc(var(--bh) * .35); font-size: calc(var(--bh) * .4); color: var(--grafite); white-space: nowrap; }
+  .recorte { position: relative; aspect-ratio: 1458 / 800; overflow: hidden; }
+  .recorte .cheio { position: absolute; inset: 0 0 auto 0; aspect-ratio: 1458 / 965; }
+  .recorte img { display: block; width: 100%; }
+  .anel { position: absolute; left: 79%; top: var(--y); width: 8.6%; height: 5.2%; border: 3px solid var(--prejuizo); border-radius: 999px;
+    box-shadow: 0 0 0 5px rgba(180,35,24,.12); }
+  .etiqueta { position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: .45em; padding: .42em .9em; border-radius: 999px;
+    background: var(--prejuizo); color: #fff; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap;
+    box-shadow: 0 14px 28px -12px rgba(180,35,24,.7); }
+  .etiqueta::before { content: ""; width: .55em; height: .55em; border-radius: 50%; border: 3px solid #fff; }
+
+  /* Celular com o print real da curva ABC */
+  .celular { position: absolute; z-index: 2; background: var(--tinta); border-radius: calc(var(--cw) * .15); padding: calc(var(--cw) * .1) calc(var(--cw) * .035) calc(var(--cw) * .035);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.06) inset, 0 40px 70px -24px rgba(24,32,45,.6), 0 10px 20px -8px rgba(24,32,45,.35); }
+  .celular::before { content: ""; position: absolute; top: calc(var(--cw) * .04); left: 50%; width: 22%; margin-left: -11%; height: calc(var(--cw) * .022); border-radius: 9px; background: rgba(255,255,255,.22); }
+  .celular .tela { border-radius: calc(var(--cw) * .1); overflow: hidden; background: #fff; }
+  .celular img { display: block; width: 100%; }
+
+  /* Marcas do trabalho */
+  .numeros { position: absolute; display: grid; }
+  .numeros div { border-top: 3px solid var(--tinta); }
+  .numeros b { display: block; font-weight: 800; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .numeros b .grifo { padding: 0 .04em; }
+  .numeros > div > span { display: block; color: var(--grafite); line-height: 1.22; letter-spacing: -0.005em; }
+  .numeros > div > span strong { color: var(--tinta); font-weight: 650; }
+  .marcas { position: absolute; display: flex; flex-wrap: wrap; list-style: none; }
+  .marcas li { display: inline-flex; align-items: center; gap: .5em; font-weight: 600; padding: .38em .85em; border-radius: 999px;
+    background: var(--cartao); border: 1.5px solid rgba(24,32,45,.2); white-space: nowrap; }
+  .marcas li::before { content: ""; width: .42em; height: .42em; border-radius: 50%; background: var(--cobalto); }
+  .assina { position: absolute; display: flex; justify-content: space-between; align-items: baseline; border-top: 2px solid var(--tinta); }
+  .assina b { font-weight: 780; }
+  .assina span { color: var(--cobalto); font-weight: 600; }
+
+  /* ---------- Post do LinkedIn: 1080 x 1350 ---------- */
+  body.post { --w: 1080px; --h: 1350px; }
+  .post .chapeu { position: absolute; left: 72px; top: 60px; font-size: 27px; }
+  .post h1 { position: absolute; left: 72px; top: 104px; width: 940px; font-size: 76px; }
+  .post .sub { position: absolute; left: 72px; top: 284px; width: 920px; font-size: 29px; color: var(--grafite); }
+  .post .sub b { color: var(--tinta); }
+  .post .palco { left: 0; top: 384px; width: 1080px; height: 500px; }
+  .post .janela { left: 48px; top: 432px; width: 800px; --bh: 34px; }
+  .post .etiqueta { left: 292px; top: 400px; font-size: 26px; }
+  .post .celular { left: 800px; top: 416px; width: 236px; --cw: 236px; }
+  .post .numeros { left: 72px; right: 72px; top: 932px; grid-template-columns: 1.15fr 1fr 1fr 1fr; gap: 26px; }
+  .post .numeros div { padding-top: 14px; }
+  .post .numeros b { font-size: 76px; margin-bottom: 10px; }
+  .post .numeros > div > span { font-size: 21px; }
+  .post .marcas { left: 72px; right: 72px; top: 1136px; gap: 10px; font-size: 21px; }
+  .post .assina { left: 72px; right: 72px; bottom: 40px; padding-top: 16px; font-size: 27px; }
+
+  /* ---------- og:image 1200 x 630 e capa do README 1280 x 640 ---------- */
+  body.og { --w: 1200px; --h: 630px; }
+  body.readme { --w: 1280px; --h: 640px; }
+  .og .chapeu, .readme .chapeu { position: absolute; left: 56px; top: 50px; font-size: 21px; }
+  .og h1, .readme h1 { position: absolute; left: 56px; top: 86px; width: 500px; font-size: 56px; }
+  .og .numeros, .readme .numeros { left: 56px; top: 330px; width: 470px; grid-template-columns: 1fr 1fr; gap: 20px 26px; }
+  .og .numeros div, .readme .numeros div { padding-top: 10px; border-top-width: 2px; }
+  .og .numeros b, .readme .numeros b { font-size: 50px; margin-bottom: 6px; }
+  .og .numeros > div > span, .readme .numeros > div > span { font-size: 17px; }
+  .og .assina, .readme .assina { left: 56px; width: 470px; bottom: 34px; padding-top: 12px; font-size: 19px; }
+  .og .palco, .readme .palco { top: 0; right: 0; width: calc(var(--w) - 590px); height: 100%; }
+  .og .janela, .readme .janela { left: 676px; top: 118px; width: 548px; --bh: 26px; }
+  .og .etiqueta, .readme .etiqueta { left: 772px; top: 66px; font-size: 20px; }
+  .og .celular, .readme .celular { left: 588px; top: 214px; width: 182px; --cw: 182px; }
+  .og .marcas, .readme .marcas { left: 56px; top: 478px; font-size: 17px; }
+  .readme .janela { left: 726px; width: 560px; }
+  .readme .etiqueta { left: 826px; }
+  .readme .celular { left: 622px; }
+</style>
+</head>
+<body>
+  <p class="chapeu">Produto próprio, construído de ponta a ponta</p>
+  <h1>Quais anúncios dão lucro e quais dão <span class="grifo">prejuízo</span></h1>
+  <p class="sub" data-so="post">Para vendedores do Mercado Livre, com a curva ABC da loja. Fiz <b>tudo: cálculo, login, banco, servidor e integração</b>.</p>
+
+  <div class="palco"></div>
+  <span class="etiqueta">3 dos 6 dão prejuízo a cada venda</span>
+  <div class="janela">
+    <div class="barra"><i></i><i></i><i></i><span>Dados de exemplo</span></div>
+    <div class="recorte">
+      <div class="cheio">
+        <img src="../img/precificacao-abaixo-da-margem.webp" alt="">
+        <span class="anel" style="--y: 32.4%"></span>
+        <span class="anel" style="--y: 53.2%"></span>
+        <span class="anel" style="--y: 74.1%"></span>
+      </div>
+    </div>
+  </div>
+  <div class="celular"><div class="tela"><img src="../img/app-curva-abc-celular.webp" alt=""></div></div>
+
+  <div class="numeros">
+    <div><b><span class="grifo">240</span></b><span><strong>testes automatizados</strong>, todos passando</span></div>
+    <div><b>31</b><span>testes das <strong>regras de acesso</strong> no emulador</span></div>
+    <div><b>8</b><span>telas de análise</span></div>
+    <div><b>46</b><span>commits, de 14/10 a 23/11/2026</span></div>
+  </div>
+  <ul class="marcas">
+    <li>OAuth com PKCE no Mercado Livre</li>
+    <li>Tokens só no servidor</li>
+    <li>Firebase e Cloudflare Worker</li>
+  </ul>
+  <p class="assina"><b>Luan Carvalho</b><span>github.com/CarvalhoO3/margem-viva-estudo</span></p>
+
+  <script>
+    // ?f=post | og | readme escolhe o formato; peças marcadas com data-so só aparecem no formato indicado
+    const f = new URLSearchParams(location.search).get("f") || "post";
+    document.body.className = f;
+    document.querySelectorAll("[data-so]").forEach(el => { if (el.dataset.so !== f) el.remove(); });
+    if (f !== "post") {
+      // nos formatos largos cabem só dois números; a assinatura fica curta
+      document.querySelectorAll(".numeros div").forEach((d, i) => { if (i > 1) d.remove(); });
+      document.querySelectorAll(".marcas li").forEach((li, i) => { if (i > 0) li.remove(); });
+      document.querySelector(".assina span").textContent = "github.com/CarvalhoO3";
+    }
+  </script>
+</body>
+</html>

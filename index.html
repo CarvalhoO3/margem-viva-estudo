@@ -10,6 +10,15 @@
   <meta property="og:locale" content="pt_BR">
   <meta property="og:title" content="Margem Viva: um produto que construí de ponta a ponta">
   <meta property="og:description" content="Firebase, Cloudflare Worker, OAuth com o Mercado Livre, regras de acesso testadas no emulador e 240 testes automatizados.">
+  <meta property="og:url" content="https://carvalhoo3.github.io/margem-viva-estudo/">
+  <meta property="og:image" content="https://carvalhoo3.github.io/margem-viva-estudo/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Margem Viva: prints do app com a curva ABC e a tela de precificação, e o resumo 240 testes passando, OAuth com o Mercado Livre e regras de acesso testadas.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Margem Viva: um produto que construí de ponta a ponta">
+  <meta name="twitter:description" content="Firebase, Cloudflare Worker, OAuth com o Mercado Livre, regras de acesso testadas no emulador e 240 testes automatizados.">
+  <meta name="twitter:image" content="https://carvalhoo3.github.io/margem-viva-estudo/og.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap">
@@ -78,6 +87,7 @@
     .cabecalho nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.65rem; color: var(--tinta); text-decoration: none; font-size: var(--pequeno); font-weight: 550; }
     .cabecalho nav a:hover { color: var(--cobalto); text-decoration: underline; }
     @media (max-width: 30rem) { .cabecalho nav .opcional { display: none; } .cabecalho { padding-inline: 0.75rem; gap: 0.5rem; } .marca { font-size: 0.9375rem; } .cabecalho nav a { padding: 0 0.45rem; } }
+    @media (max-width: 23rem) { .cabecalho nav .estreito { display: none; } }
 
     main > section { padding: var(--secao) var(--borda) 0; }
     .secao-titulo { font-size: var(--t2); margin-bottom: 1rem; max-width: 24ch; }
@@ -93,10 +103,11 @@
     .resultado { font-size: clamp(1.1875rem, 1.05rem + 0.6vw, 1.4375rem); line-height: 1.45; max-width: 36ch; margin-bottom: 1.25rem; }
     .contexto { color: var(--grafite); font-size: var(--pequeno); max-width: 52ch; }
     .acoes { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
-    .botao { display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.25rem; border-radius: 999px; font-weight: 650; text-decoration: none; font-size: var(--pequeno); transition: background-color 160ms var(--saida), transform 120ms var(--saida); }
-    .botao:active { transform: scale(0.98); }
-    .botao.cheio { background: var(--cobalto); color: #fff; }
-    .botao.cheio:hover { background: var(--cobalto-escuro); color: #fff; }
+    .botao { display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.25rem; border-radius: 999px; font-weight: 650; text-decoration: none; font-size: var(--pequeno); transition: background-color 160ms var(--saida), border-color 160ms var(--saida), box-shadow 200ms var(--saida), transform 160ms var(--saida); }
+    .botao:hover { transform: translateY(-1px); }
+    .botao:active { transform: translateY(0) scale(0.97); transition-duration: 80ms; }
+    .botao.cheio { background: var(--cobalto); color: #fff; box-shadow: 0 1px 2px rgba(31, 52, 174, 0.3); }
+    .botao.cheio:hover { background: var(--cobalto-escuro); color: #fff; box-shadow: 0 8px 18px -8px rgba(31, 52, 174, 0.7); }
     .botao.vazado { border: 1.5px solid var(--linha-forte); color: var(--tinta); }
     .botao.vazado:hover { border-color: var(--cobalto); color: var(--cobalto); }
 
@@ -109,6 +120,49 @@
     .print figcaption strong { color: var(--tinta); }
     .rolagem { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .rolagem img { min-width: 34rem; }
+
+    /* Vitrine do topo: print real numa janela, celular ao lado, e os 3 prejuízos marcados */
+    .vitrine { position: relative; }
+    .vitrine .barra { display: flex; align-items: center; gap: 0.4rem; height: 2.25rem; padding: 0 0.9rem; background: var(--papel-2); border-bottom: 1px solid var(--linha); }
+    .vitrine .barra i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: rgba(24, 32, 45, 0.2); }
+    .vitrine .barra span { margin-left: 0.6rem; font-size: var(--mini); color: var(--grafite); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .vitrine .rolagem:focus-visible { outline: none; }
+    .vitrine .moldura:has(.rolagem:focus-visible) { outline: 3px solid var(--cobalto); outline-offset: 3px; }
+    .anotado { position: relative; min-width: 34rem; }
+    .anotado img { min-width: 0; width: 100%; }
+    .anel { position: absolute; left: 79%; top: var(--y); width: 8.6%; height: 5.2%; border: 2px solid var(--prejuizo); border-radius: 999px; box-shadow: 0 0 0 4px rgba(180, 35, 24, 0.1); }
+    .etiqueta { position: absolute; right: 2.2%; top: 3.2%; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.75rem; border-radius: 999px; background: var(--prejuizo); color: #fff; font-size: clamp(0.6875rem, 0.5rem + 0.45vw, 0.875rem); font-weight: 650; white-space: nowrap; box-shadow: 0 6px 16px -6px rgba(180, 35, 24, 0.55); }
+    .etiqueta::before { content: ""; width: 0.55em; height: 0.55em; border-radius: 50%; border: 2px solid #fff; }
+    .celular { display: none; margin: 0; }
+    .aviso-prejuizo { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0 0 0.75rem; font-size: var(--pequeno); font-weight: 650; color: var(--prejuizo); }
+    .aviso-prejuizo::before { content: ""; flex: none; margin-top: 0.32em; width: 0.75rem; height: 0.75rem; border-radius: 50%; border: 2px solid var(--prejuizo); }
+    @media (max-width: 63.99rem) { .etiqueta { display: none; } }
+    @media (min-width: 64rem) { .aviso-prejuizo { display: none; } }
+    @media (min-width: 64rem) {
+      .vitrine { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; align-items: start; max-width: 72rem; }
+      .vitrine .principal { max-width: none; }
+      .celular { display: block; position: relative; z-index: 2; margin: 5.5rem 0 0 -1rem; }
+      .celular .tela { position: relative; background: var(--tinta); border-radius: 2.4rem; padding: 0.6rem; box-shadow: 0 2px 4px rgba(24, 32, 45, 0.2), 0 36px 64px -24px rgba(24, 32, 45, 0.55); }
+      .celular .tela { padding-top: 1.5rem; }
+      .celular .tela::before { content: ""; position: absolute; top: 0.6rem; left: 50%; width: 3.2rem; height: 0.32rem; margin-left: -1.6rem; border-radius: 1rem; background: rgba(255, 255, 255, 0.22); }
+      .celular img { border-radius: 1.85rem; }
+      .celular figcaption { margin-top: 0.75rem; font-size: var(--pequeno); color: var(--grafite); text-align: center; }
+    }
+
+    /* Entrada do topo: uma só sequência; com "reduzir movimento" tudo já aparece no lugar */
+    @keyframes subir { from { opacity: 0; transform: translateY(16px); } }
+    @keyframes riscar { from { background-size: 0% 100%; } }
+    @keyframes marcar { from { opacity: 0; transform: scale(1.6); } }
+    @keyframes surgir { from { opacity: 0; transform: translateY(-6px) scale(0.96); } }
+    .topo h1 { animation: subir 700ms var(--saida) both; }
+    .topo-texto > div + div { animation: subir 700ms 120ms var(--saida) both; }
+    .vitrine .principal { animation: subir 800ms 240ms var(--saida) both; }
+    .celular { animation: subir 800ms 420ms var(--saida) both; }
+    .topo .grifo { background-repeat: no-repeat; background-size: 100% 100%; animation: riscar 600ms 750ms var(--saida) both; }
+    .anel { animation: marcar 420ms var(--saida) both; animation-delay: 1050ms; }
+    .anel:nth-of-type(2) { animation-delay: 1200ms; }
+    .anel:nth-of-type(3) { animation-delay: 1350ms; }
+    .etiqueta { animation: surgir 420ms 1550ms var(--saida) both; }
     .dica-rolagem { display: none; font-size: var(--mini); color: var(--grafite); margin: 0.5rem 0 0; }
     @media (max-width: 36rem) { .dica-rolagem { display: block; } }
 
@@ -204,7 +258,7 @@
     <a class="marca" href="https://carvalhoo3.github.io/">Luan Carvalho · portfólio</a>
     <nav aria-label="Seções">
       <ul>
-        <li><a href="#arquitetura">Arquitetura</a></li>
+        <li class="estreito"><a href="#arquitetura">Arquitetura</a></li>
         <li class="opcional"><a href="#seguranca">Segurança</a></li>
         <li><a href="https://github.com/CarvalhoO3/margem-viva-estudo">GitHub</a></li>
       </ul>
@@ -227,13 +281,29 @@
         </div>
       </div>
 
-      <figure class="print">
-        <div class="moldura rolagem" tabindex="0" role="region" aria-label="Print da tela Anúncios e precificação, role para os lados no celular">
-          <img src="img/precificacao-abaixo-da-margem.webp" width="1458" height="965" alt="Tela Anúncios e precificação com o filtro Abaixo da margem: 6 anúncios de exemplo. Três têm lucro por unidade negativo, em vermelho: Porta-temperos giratório, menos R$ 5,08 e margem de menos 8,48%; Caneca de cerâmica, menos R$ 2,08 e menos 5,96%; Bolsa térmica, menos R$ 5,58 e menos 11,18%.">
-        </div>
-        <p class="dica-rolagem">Arraste o print para os lados para ver todas as colunas.</p>
-        <figcaption><strong>Anúncios e precificação</strong>, filtro "Abaixo da margem". Lucro por unidade = preço menos custo, frete, tarifa e imposto. Print do app rodando no meu computador, com os dados de exemplo do próprio app.</figcaption>
-      </figure>
+      <div class="vitrine">
+        <figure class="print principal">
+          <p class="aviso-prejuizo">3 dos 6 anúncios dão prejuízo a cada venda, marcados em vermelho no print</p>
+          <div class="moldura">
+            <div class="barra" aria-hidden="true"><i></i><i></i><i></i><span>Margem Viva, app rodando no meu computador</span></div>
+            <div class="rolagem" tabindex="0" role="region" aria-label="Print da tela Anúncios e precificação, role para os lados no celular">
+              <div class="anotado">
+                <img src="img/precificacao-abaixo-da-margem.webp" width="1458" height="965" alt="Tela Anúncios e precificação com o filtro Abaixo da margem: 6 anúncios de exemplo. Três têm lucro por unidade negativo, em vermelho: Porta-temperos giratório, menos R$ 5,08 e margem de menos 8,48%; Caneca de cerâmica, menos R$ 2,08 e menos 5,96%; Bolsa térmica, menos R$ 5,58 e menos 11,18%.">
+                <span class="anel" style="--y: 32.4%" aria-hidden="true"></span>
+                <span class="anel" style="--y: 53.2%" aria-hidden="true"></span>
+                <span class="anel" style="--y: 74.1%" aria-hidden="true"></span>
+                <span class="etiqueta" aria-hidden="true">3 dos 6 dão prejuízo a cada venda</span>
+              </div>
+            </div>
+          </div>
+          <p class="dica-rolagem">Arraste o print para os lados para ver todas as colunas.</p>
+          <figcaption><strong>Anúncios e precificação</strong>, filtro "Abaixo da margem". Lucro por unidade = preço menos custo, frete, tarifa e imposto. Print do app rodando no meu computador, com os dados de exemplo do próprio app.</figcaption>
+        </figure>
+        <figure class="celular">
+          <div class="tela"><img src="img/app-curva-abc-celular.webp" width="780" height="1560" alt="A tela Curva ABC no celular, com a planilha de exemplo: 7 de 15 produtos trazem 80,06% do faturamento, que soma R$ 27.357,30."></div>
+          <figcaption>Curva ABC no celular</figcaption>
+        </figure>
+      </div>
     </section>
 
     <section aria-labelledby="t-numeros">

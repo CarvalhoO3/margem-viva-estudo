@@ -1,5 +1,7 @@
 # Margem Viva: um produto que construí de ponta a ponta
 
+![Margem Viva: a tela de precificação com 3 dos 6 anúncios dando prejuízo e a curva ABC no celular, ao lado de 240 testes passando e 31 testes das regras de acesso](img/capa.webp)
+
 **O que é:** a Margem Viva mostra ao vendedor do Mercado Livre quais anúncios dão lucro e quais dão prejuízo, e quais produtos fazem o faturamento da loja (curva ABC).
 
 **Número conferido:** 240 testes automatizados, todos passando (209 de cálculo, integração e telas, mais 31 das regras de acesso do banco, rodados no emulador do Firebase em 10/12/2026).
@@ -128,6 +130,8 @@ Ferramentas de teste: `node:test`, jsdom e o emulador do Firebase com `@firebase
 ## Sobre os prints
 
 Os prints foram tirados do app rodando no meu computador, com o emulador do Firebase e uma conta de teste que só existe no emulador. A curva ABC usa uma planilha de exemplo que montei com 15 produtos fictícios; a tela de precificação usa os dados de exemplo do próprio app. Nenhum print é do site em produção com login.
+
+A capa acima, a imagem do post e a prévia do link (`og.png`) são geradas por `previews/gerar_previews.py`, só com esses prints e com números desta página.
 
 ---
 
