@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Margem Viva, um produto de ponta a ponta | Estudo de caso de Luan Carvalho</title>
+  <meta name="description" content="Estudo de caso: como construí a Margem Viva, que mostra ao vendedor do Mercado Livre quais anúncios dão lucro e quais dão prejuízo. Arquitetura, segurança, testes e o que aprendi.">
+  <meta name="theme-color" content="#ECEEE9">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Margem Viva: um produto que construí de ponta a ponta">
+  <meta property="og:description" content="Firebase, Cloudflare Worker, OAuth com o Mercado Livre, regras de acesso testadas no emulador e 240 testes automatizados.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap">
+  <style>
+    :root {
+      --papel: #ECEEE9;
+      --papel-2: #E1E5DE;
+      --cartao: #F6F7F4;
+      --tinta: #18202D;
+      --grafite: #475163;
+      --linha: rgba(24, 32, 45, 0.16);
+      --linha-forte: rgba(24, 32, 45, 0.34);
+      --cobalto: #2B45D8;
+      --cobalto-escuro: #1F34AE;
+      --cobalto-claro: #DDE2FA;
+      --marca-texto: #F2C230;
+      --prejuizo: #B42318;
+
+      --fonte: "Schibsted Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --texto: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --pequeno: 0.9375rem;
+      --mini: 0.8125rem;
+      --t2: clamp(1.75rem, 1.3rem + 1.8vw, 2.625rem);
+      --t3: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+      --t1: clamp(2.375rem, 1.5rem + 3.6vw, 4.25rem);
+      --margem: clamp(1.25rem, 0.6rem + 3.2vw, 4rem);
+      --largura: 76rem;
+      --borda: max(var(--margem), calc((100% - var(--largura)) / 2 + var(--margem)));
+      --secao: clamp(4rem, 2.5rem + 5vw, 7.5rem);
+      --saida: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 5rem; -webkit-text-size-adjust: 100%; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
+    body {
+      margin: 0; background: var(--papel); color: var(--tinta);
+      font-family: var(--fonte); font-size: var(--texto); line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::selection { background: var(--marca-texto); color: var(--tinta); }
+    a { color: var(--cobalto); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+    a:hover { color: var(--cobalto-escuro); text-decoration-thickness: 2px; }
+    :focus-visible { outline: 3px solid var(--cobalto); outline-offset: 3px; border-radius: 2px; }
+    h1, h2, h3 { margin: 0; line-height: 1.08; font-weight: 750; letter-spacing: -0.025em; text-wrap: balance; }
+    p { margin: 0 0 1em; max-width: 64ch; }
+    ul, ol { padding: 0; margin: 0; list-style: none; }
+    img { max-width: 100%; height: auto; display: block; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .pular { position: absolute; left: 1rem; top: -4rem; z-index: 20; background: var(--tinta); color: var(--papel); padding: 0.75rem 1rem; text-decoration: none; }
+    .pular:focus { top: 1rem; color: var(--papel); }
+
+    /* Cabeçalho */
+    .cabecalho {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      padding: 0.5rem var(--borda);
+      background: color-mix(in srgb, var(--papel) 86%, transparent);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--linha);
+    }
+    .marca { display: inline-flex; align-items: center; min-height: 44px; color: var(--tinta); text-decoration: none; font-weight: 700; white-space: nowrap; }
+    .marca:hover { color: var(--cobalto); }
+    .cabecalho ul { display: flex; gap: 0.25rem; }
+    .cabecalho nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.65rem; color: var(--tinta); text-decoration: none; font-size: var(--pequeno); font-weight: 550; }
+    .cabecalho nav a:hover { color: var(--cobalto); text-decoration: underline; }
+    @media (max-width: 30rem) { .cabecalho nav .opcional { display: none; } .cabecalho { padding-inline: 0.75rem; gap: 0.5rem; } .marca { font-size: 0.9375rem; } .cabecalho nav a { padding: 0 0.45rem; } }
+
+    main > section { padding: var(--secao) var(--borda) 0; }
+    .secao-titulo { font-size: var(--t2); margin-bottom: 1rem; max-width: 24ch; }
+    .sub-titulo { font-size: var(--t3); margin: 3rem 0 1rem; }
+    .apoio { color: var(--grafite); }
+
+    /* Topo */
+    .topo { padding-top: clamp(2.5rem, 2rem + 4vw, 5.5rem) !important; display: grid; gap: clamp(2rem, 1rem + 3vw, 3.5rem); }
+    @media (min-width: 64rem) { .topo-texto { display: grid; grid-template-columns: 1fr 1fr; gap: 0 4rem; align-items: end; } .topo-texto h1 { grid-row: span 2; } }
+    .topo .print { max-width: 61rem; }
+    .topo > *, .duas > *, .aprendi > * { min-width: 0; }
+    .topo h1 { font-size: var(--t1); max-width: 13ch; margin-bottom: 1.25rem; }
+    .resultado { font-size: clamp(1.1875rem, 1.05rem + 0.6vw, 1.4375rem); line-height: 1.45; max-width: 36ch; margin-bottom: 1.25rem; }
+    .contexto { color: var(--grafite); font-size: var(--pequeno); max-width: 52ch; }
+    .acoes { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+    .botao { display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.25rem; border-radius: 999px; font-weight: 650; text-decoration: none; font-size: var(--pequeno); transition: background-color 160ms var(--saida), transform 120ms var(--saida); }
+    .botao:active { transform: scale(0.98); }
+    .botao.cheio { background: var(--cobalto); color: #fff; }
+    .botao.cheio:hover { background: var(--cobalto-escuro); color: #fff; }
+    .botao.vazado { border: 1.5px solid var(--linha-forte); color: var(--tinta); }
+    .botao.vazado:hover { border-color: var(--cobalto); color: var(--cobalto); }
+
+    .grifo { background: linear-gradient(transparent 58%, var(--marca-texto) 58%, var(--marca-texto) 92%, transparent 92%); padding: 0 0.08em; }
+
+    /* Prints */
+    .print { margin: 0; }
+    .print .moldura { border: 1px solid var(--linha-forte); border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgba(24,32,45,0.06), 0 12px 32px -12px rgba(24,32,45,0.18); }
+    .print figcaption { margin-top: 0.75rem; font-size: var(--pequeno); color: var(--grafite); max-width: 60ch; }
+    .print figcaption strong { color: var(--tinta); }
+    .rolagem { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .rolagem img { min-width: 34rem; }
+    .dica-rolagem { display: none; font-size: var(--mini); color: var(--grafite); margin: 0.5rem 0 0; }
+    @media (max-width: 36rem) { .dica-rolagem { display: block; } }
+
+    /* Números conferidos */
+    .numeros { display: grid; gap: 1.5rem 2rem; margin-top: 1.5rem; }
+    @media (min-width: 44rem) { .numeros { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 64rem) { .numeros { grid-template-columns: 1.3fr 1fr 1fr 1fr; } }
+    .numero-bloco { border-top: 2px solid var(--tinta); padding-top: 1rem; }
+    .numero-bloco .valor { font-variant-numeric: tabular-nums; font-size: clamp(2.5rem, 1.8rem + 3vw, 4rem); font-weight: 780; letter-spacing: -0.04em; line-height: 1; margin: 0 0 0.5rem; }
+    .numero-bloco .rotulo { font-weight: 650; margin: 0 0 0.25rem; }
+    .numero-bloco p:last-child { color: var(--grafite); font-size: var(--pequeno); margin: 0; }
+
+    /* Telas */
+    .telas { display: grid; gap: 1.25rem 2.5rem; margin-top: 1.5rem; }
+    @media (min-width: 44rem) { .telas { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 64rem) { .telas { grid-template-columns: repeat(4, 1fr); } }
+    .telas dt { font-weight: 700; margin-bottom: 0.125rem; }
+    .telas dd { margin: 0; color: var(--grafite); font-size: var(--pequeno); }
+
+    .duas { display: grid; gap: 2.5rem; margin-top: 2.5rem; }
+    @media (min-width: 64rem) { .duas { grid-template-columns: 1fr 1fr; align-items: start; } }
+
+    /* Tabelas */
+    .tabela { overflow-x: auto; margin-top: 1.25rem; border: 1px solid var(--linha); border-radius: 10px; background: var(--cartao); }
+    table { border-collapse: collapse; width: 100%; min-width: 34rem; font-size: var(--pequeno); line-height: 1.45; }
+    caption { text-align: left; font-weight: 700; padding: 0.9rem 1rem 0.25rem; }
+    th, td { text-align: left; padding: 0.7rem 1rem; border-top: 1px solid var(--linha); vertical-align: top; }
+    thead th { border-top: 0; font-size: var(--mini); color: var(--grafite); font-weight: 650; }
+    td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    tbody th { font-weight: 650; }
+    tfoot td, tfoot th { font-weight: 750; border-top: 2px solid var(--tinta); }
+    .selo { display: inline-block; font-size: var(--mini); font-weight: 650; padding: 0.05rem 0.5rem; border-radius: 4px; white-space: nowrap; }
+    .selo.sim { background: var(--cobalto); color: #fff; }
+    .selo.planilha { background: var(--cobalto-claro); color: var(--cobalto-escuro); }
+    .selo.espera { border: 1.5px dashed var(--linha-forte); color: var(--grafite); }
+
+    /* Diagrama */
+    .mapa { margin-top: 1.5rem; background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: clamp(0.75rem, 0.5rem + 1vw, 1.5rem); }
+    .mapa svg { display: block; width: 100%; height: auto; }
+    .mapa .alto { display: none; }
+    @media (max-width: 44rem) { .mapa .largo { display: none; } .mapa .alto { display: block; max-width: 24rem; margin: 0 auto; } .mapa { padding: 0.75rem 0.5rem; } }
+    .mapa text { font-family: var(--fonte); font-size: 15px; fill: var(--tinta); font-weight: 650; }
+    .mapa .sub { font-size: 12.5px; fill: var(--grafite); font-weight: 450; }
+    .mapa .rot { font-size: 12px; fill: var(--grafite); font-weight: 500; }
+    .mapa .alto text { font-size: 16px; } .mapa .alto .sub { font-size: 13.5px; } .mapa .alto .rot { font-size: 13px; }
+    .mapa .caixa { fill: #fff; stroke: var(--linha-forte); stroke-width: 1.5; }
+    .mapa .caixa.azul { fill: var(--cobalto-claro); stroke: var(--cobalto); }
+    .mapa .caixa.gema { fill: var(--marca-texto); stroke: var(--tinta); }
+    .mapa .caixa.espera { fill: none; stroke-dasharray: 6 4; }
+    .mapa .seta { stroke: var(--tinta); stroke-width: 1.6; fill: none; }
+    .mapa .seta.trac { stroke-dasharray: 5 4; stroke: var(--grafite); }
+    .legenda-mapa { margin-top: 0.75rem; font-size: var(--pequeno); color: var(--grafite); }
+
+    /* Decisões e listas numeradas */
+    .decisoes { display: grid; gap: 1.75rem 3rem; margin-top: 2rem; counter-reset: d; }
+    @media (min-width: 56rem) { .decisoes { grid-template-columns: 1fr 1fr; } }
+    .decisoes li { counter-increment: d; display: grid; grid-template-columns: 2.25rem 1fr; gap: 0.75rem; align-items: start; }
+    .decisoes li::before { content: counter(d); display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 1.5px solid var(--tinta); font-weight: 700; font-size: var(--pequeno); }
+    .decisoes strong { display: block; line-height: 1.3; margin-bottom: 0.25rem; }
+    .decisoes span { display: block; color: var(--grafite); font-size: var(--pequeno); line-height: 1.55; }
+
+    /* Segurança */
+    .camadas { display: grid; gap: 1rem; margin-top: 1.5rem; }
+    @media (min-width: 44rem) { .camadas { grid-template-columns: 1fr 1fr; } }
+    @media (min-width: 64rem) { .camadas { grid-template-columns: repeat(3, 1fr); } }
+    .camada { border-radius: 8px; padding: 1rem 1.1rem; background: var(--cartao); border: 1px solid var(--linha); }
+    .camada.forte { background: var(--cobalto-claro); border-color: transparent; border-left: 4px solid var(--cobalto); }
+    .camada h3 { font-size: 1.0625rem; margin-bottom: 0.4rem; line-height: 1.25; }
+    .camada p { margin: 0; font-size: var(--pequeno); line-height: 1.55; color: var(--tinta); }
+
+    /* Aprendi e próximos */
+    .aprendi { display: grid; gap: 2.5rem; }
+    @media (min-width: 64rem) { .aprendi { grid-template-columns: 1fr 1fr; } }
+    .lista-simples li { padding: 0.9rem 0; border-top: 1px solid var(--linha); }
+    .lista-simples li:last-child { border-bottom: 1px solid var(--linha); }
+    .lista-simples strong { display: block; line-height: 1.3; margin-bottom: 0.2rem; }
+    .lista-simples span { display: block; color: var(--grafite); font-size: var(--pequeno); line-height: 1.55; }
+
+    /* Ferramentas */
+    .stack { display: grid; gap: 1.25rem 2.5rem; margin-top: 1.5rem; }
+    @media (min-width: 44rem) { .stack { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 64rem) { .stack { grid-template-columns: repeat(3, 1fr); } }
+    .stack dt { font-weight: 700; margin-bottom: 0.125rem; }
+    .stack dd { margin: 0; color: var(--grafite); font-size: var(--pequeno); }
+
+    .rodape { margin-top: var(--secao); padding: 2rem var(--borda) 3rem; border-top: 1px solid var(--linha); font-size: var(--pequeno); color: var(--grafite); }
+    .rodape p { max-width: 70ch; }
+  </style>
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  <header class="cabecalho">
+    <a class="marca" href="https://carvalhoo3.github.io/">Luan Carvalho · portfólio</a>
+    <nav aria-label="Seções">
+      <ul>
+        <li><a href="#arquitetura">Arquitetura</a></li>
+        <li class="opcional"><a href="#seguranca">Segurança</a></li>
+        <li><a href="https://github.com/CarvalhoO3/margem-viva-estudo">GitHub</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="conteudo">
+    <section class="topo" aria-labelledby="titulo">
+      <div class="topo-texto">
+        <div>
+        <h1 id="titulo">Margem Viva: um produto que construí de ponta a ponta</h1>
+        </div>
+        <div>
+        <p class="resultado">Mostra ao vendedor do Mercado Livre quais anúncios dão lucro e quais dão <span class="grifo">prejuízo</span>, e quais produtos fazem o faturamento da loja (curva ABC).</p>
+        <p class="contexto">Produto próprio, do cálculo ao login, banco de dados, servidor e integração com o Mercado Livre. Está no ar. O código é privado: aqui mostro a arquitetura, as decisões e os testes, sem código, sem chaves e sem dados de lojas.</p>
+        <div class="acoes">
+          <a class="botao cheio" href="https://margem-viva.web.app">Abrir o site</a>
+          <a class="botao vazado" href="#arquitetura">Ver como foi feito</a>
+        </div>
+        </div>
+      </div>
+
+      <figure class="print">
+        <div class="moldura rolagem" tabindex="0" role="region" aria-label="Print da tela Anúncios e precificação, role para os lados no celular">
+          <img src="img/precificacao-abaixo-da-margem.webp" width="1458" height="965" alt="Tela Anúncios e precificação com o filtro Abaixo da margem: 6 anúncios de exemplo. Três têm lucro por unidade negativo, em vermelho: Porta-temperos giratório, menos R$ 5,08 e margem de menos 8,48%; Caneca de cerâmica, menos R$ 2,08 e menos 5,96%; Bolsa térmica, menos R$ 5,58 e menos 11,18%.">
+        </div>
+        <p class="dica-rolagem">Arraste o print para os lados para ver todas as colunas.</p>
+        <figcaption><strong>Anúncios e precificação</strong>, filtro "Abaixo da margem". Lucro por unidade = preço menos custo, frete, tarifa e imposto. Print do app rodando no meu computador, com os dados de exemplo do próprio app.</figcaption>
+      </figure>
+    </section>
+
+    <section aria-labelledby="t-numeros">
+      <h2 class="secao-titulo" id="t-numeros">Números que conferi no código</h2>
+      <p class="apoio">Contei rodando os testes e lendo o repositório em 10/12/2026. Não trago número de uso nem de vendas.</p>
+      <div class="numeros">
+        <div class="numero-bloco">
+          <p class="valor num"><span class="grifo">240</span></p>
+          <p class="rotulo">testes automatizados, todos passando</p>
+          <p>209 de cálculo, integração e telas, mais 31 das regras de acesso do banco, rodados no emulador.</p>
+        </div>
+        <div class="numero-bloco">
+          <p class="valor num">4</p>
+          <p class="rotulo">marketplaces na curva ABC</p>
+          <p>Mercado Livre, Shopee, TikTok Shop e Amazon. O que cada um tem hoje está na tabela abaixo.</p>
+        </div>
+        <div class="numero-bloco">
+          <p class="valor num">8</p>
+          <p class="rotulo">telas de análise</p>
+          <p>Da curva ABC à projeção de vendas, listadas em "O que o produto faz".</p>
+        </div>
+        <div class="numero-bloco">
+          <p class="valor num">46</p>
+          <p class="rotulo">commits</p>
+          <p>De 14/10 a 23/11/2026, cerca de 3.400 linhas de JavaScript no app e no servidor.</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="t-faz">
+      <h2 class="secao-titulo" id="t-faz">O que o produto faz</h2>
+      <p class="apoio">O vendedor entra, conecta a conta do Mercado Livre ou envia a planilha de vendas, e vê:</p>
+      <dl class="telas">
+        <div><dt>Curva ABC</dt><dd>Quais produtos somam 80% do faturamento (A), até 95% (B) e o resto (C). Exporta para Excel.</dd></div>
+        <div><dt>Anúncios e precificação</dt><dd>Lucro e margem de cada anúncio e o preço que chega na margem desejada.</dd></div>
+        <div><dt>Promoções com margem</dt><dd>Quanto sobra em cada promoção oferecida pelo Mercado Livre.</dd></div>
+        <div><dt>Alertas de anúncios</dt><dd>Anúncio sem estoque, pausado, em moderação, com prejuízo ou abaixo da margem, o mais urgente primeiro.</dd></div>
+        <div><dt>Nota dos anúncios</dt><dd>A nota de qualidade que o Mercado Livre dá a cada anúncio.</dd></div>
+        <div><dt>Métricas e publicidade</dt><dd>Vendas, visitas, conversão e o retorno das campanhas de Ads.</dd></div>
+        <div><dt>Projeção de vendas</dt><dd>Onde a conta está, meta da semana e plano de ações tirado dos próprios dados.</dd></div>
+        <div><dt>Pesquisas e anúncios</dt><dd>Pedidos de pesquisa de mercado e de anúncio pronto, com publicação no Mercado Livre.</dd></div>
+      </dl>
+
+      <h3 class="sub-titulo">O que cada marketplace tem hoje</h3>
+      <div class="tabela" tabindex="0" role="region" aria-label="Tabela: o que cada marketplace tem hoje">
+        <table>
+          <caption class="sr">O que cada marketplace tem hoje</caption>
+          <thead><tr><th scope="col">Marketplace</th><th scope="col">Curva ABC pela planilha</th><th scope="col">Conexão direta com a loja</th><th scope="col">Outras telas</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Mercado Livre</th><td><span class="selo sim">Sim</span></td><td><span class="selo sim">Sim</span></td><td><span class="selo sim">Todas</span></td></tr>
+            <tr><th scope="row">Shopee</th><td><span class="selo sim">Sim</span></td><td><span class="selo espera">Programada, falta testar com loja real</span></td><td><span class="selo planilha">Ainda não</span></td></tr>
+            <tr><th scope="row">TikTok Shop</th><td><span class="selo sim">Sim</span></td><td><span class="selo espera">Programada, falta testar com loja real</span></td><td><span class="selo planilha">Ainda não</span></td></tr>
+            <tr><th scope="row">Amazon</th><td><span class="selo sim">Sim</span></td><td><span class="selo espera">Programada, falta testar com loja real</span></td><td><span class="selo planilha">Ainda não</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="apoio" style="font-size: var(--pequeno); margin-top: 0.75rem;">Shopee, TikTok Shop e Amazon entraram em 13/11/2026. A conexão desses três foi escrita a partir da documentação de cada um e só pode ser conferida com loja real depois que o aplicativo for aprovado por eles.</p>
+
+      <div class="duas">
+        <figure class="print">
+          <div class="moldura"><img src="img/curva-abc-grafico.webp" width="1458" height="579" loading="lazy" alt="Gráfico da curva ABC com 15 produtos de exemplo: barras do faturamento por produto e linha do acumulado. Ao lado, o resumo: curva A com 7 produtos e 80,06% da receita, curva B com 5 produtos e 17,02%, curva C com 3 produtos e 2,92%."></div>
+          <figcaption><strong>Curva ABC</strong> de uma planilha de exemplo que montei com 15 produtos fictícios, importada no app local. A análise passou pelas regras do banco como passaria no site.</figcaption>
+        </figure>
+        <figure class="print">
+          <div class="moldura"><img src="img/pagina-de-entrada.webp" width="1600" height="1000" loading="lazy" alt="Página de entrada da Margem Viva: à esquerda, o título Descubra quais anúncios dão lucro e quais dão prejuízo e o botão Ver com dados de exemplo; à direita, o formulário de login."></div>
+          <figcaption><strong>Página de entrada</strong>, com login e o botão para conhecer o app com dados de exemplo, sem cadastro.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="arquitetura" aria-labelledby="t-arq">
+      <h2 class="secao-titulo" id="t-arq">Como foi construído</h2>
+      <p class="apoio">Sem servidor próprio para manter: Firebase e Cloudflare cuidam da infraestrutura. O navegador faz as contas; o servidor guarda o que é secreto e conversa com os marketplaces.</p>
+
+      <figure class="mapa" aria-labelledby="leg-mapa">
+        <svg class="largo" viewBox="0 0 980 430" role="img" aria-labelledby="leg-mapa">
+          <defs>
+            <marker id="ponta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#18202D"/></marker>
+          </defs>
+          <rect class="caixa azul" x="10" y="150" width="230" height="104" rx="8"/>
+          <text x="26" y="180">Navegador do vendedor</text>
+          <text class="sub" x="26" y="202">app em JavaScript</text>
+          <text class="sub" x="26" y="222">faz a curva ABC e as contas</text>
+          <text class="sub" x="26" y="242">de lucro (core.js)</text>
+
+          <rect class="caixa" x="340" y="10" width="230" height="62" rx="8"/>
+          <text x="356" y="37">Firebase Hosting</text><text class="sub" x="356" y="57">entrega o site</text>
+          <rect class="caixa" x="340" y="100" width="230" height="62" rx="8"/>
+          <text x="356" y="127">Firebase Auth</text><text class="sub" x="356" y="147">login e confirmação de e-mail</text>
+          <rect class="caixa" x="340" y="190" width="230" height="62" rx="8"/>
+          <text x="356" y="217">Firestore</text><text class="sub" x="356" y="237">dados, com regras por cliente</text>
+          <rect class="caixa azul" x="340" y="310" width="230" height="80" rx="8"/>
+          <text x="356" y="338">Cloudflare Worker</text><text class="sub" x="356" y="358">confere o login, guarda os</text><text class="sub" x="356" y="376">tokens e fala com os marketplaces</text>
+
+          <rect class="caixa gema" x="680" y="190" width="290" height="62" rx="8"/>
+          <text x="696" y="217">Tokens e segredos</text><text class="sub" x="696" y="237" style="fill:#18202D">sem nenhuma leitura pelo navegador</text>
+          <rect class="caixa" x="680" y="300" width="290" height="56" rx="8"/>
+          <text x="696" y="324">API do Mercado Livre</text><text class="sub" x="696" y="343">OAuth com PKCE, só leitura</text>
+          <rect class="caixa espera" x="680" y="366" width="290" height="56" rx="8"/>
+          <text x="696" y="390">Shopee, TikTok Shop, Amazon</text><text class="sub" x="696" y="409">programado, falta testar com loja real</text>
+
+          <path class="seta" d="M240 175 C290 175 290 41 336 41" marker-end="url(#ponta)"/>
+          <path class="seta" d="M240 190 C290 190 290 131 336 131" marker-end="url(#ponta)"/>
+          <path class="seta" d="M240 210 C290 210 290 221 336 221" marker-end="url(#ponta)"/>
+          <path class="seta" d="M240 235 C290 235 290 350 336 350" marker-end="url(#ponta)"/>
+          <text class="rot" x="150" y="290">pedidos, página</text><text class="rot" x="150" y="305">por página</text>
+          <path class="seta" d="M455 310 V256" marker-end="url(#ponta)"/>
+          <text class="rot" x="462" y="290">conta de serviço restrita</text>
+          <path class="seta trac" d="M570 221 H676"/>
+          <text class="rot" x="586" y="212">no Firestore</text>
+          <path class="seta" d="M570 340 C620 340 630 328 676 328" marker-end="url(#ponta)"/>
+          <path class="seta trac" d="M570 365 C620 365 630 394 676 394" marker-end="url(#ponta)"/>
+        </svg>
+
+        <svg class="alto" viewBox="0 0 320 594" role="img" aria-labelledby="leg-mapa">
+          <defs>
+            <marker id="ponta2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#18202D"/></marker>
+          </defs>
+          <rect class="caixa azul" x="10" y="0" width="300" height="78" rx="8"/>
+          <text x="24" y="27">Navegador do vendedor</text><text class="sub" x="24" y="48">app em JavaScript, faz a curva</text><text class="sub" x="24" y="67">ABC e as contas de lucro</text>
+          <path class="seta" d="M160 78 V100" marker-end="url(#ponta2)"/>
+          <rect class="caixa" x="10" y="104" width="300" height="56" rx="8"/><text x="24" y="129">Firebase Hosting e Auth</text><text class="sub" x="24" y="149">site, login e e-mail</text>
+          <path class="seta" d="M160 160 V182" marker-end="url(#ponta2)"/>
+          <rect class="caixa" x="10" y="186" width="300" height="56" rx="8"/><text x="24" y="211">Firestore</text><text class="sub" x="24" y="231">dados, com regras por cliente</text>
+          <path class="seta trac" d="M160 242 V262"/><text class="rot" x="170" y="257">no Firestore</text>
+          <rect class="caixa gema" x="10" y="262" width="300" height="56" rx="8"/><text x="24" y="287">Tokens e segredos</text><text class="sub" x="24" y="307" style="fill:#18202D">sem leitura pelo navegador</text>
+          <path class="seta" d="M160 342 V322" marker-end="url(#ponta2)"/>
+          <text class="rot" x="170" y="337">conta restrita</text>
+          <rect class="caixa azul" x="10" y="346" width="300" height="78" rx="8"/>
+          <text x="24" y="373">Cloudflare Worker</text><text class="sub" x="24" y="394">confere o login, guarda os tokens</text><text class="sub" x="24" y="413">e fala com os marketplaces</text>
+          <path class="seta" d="M160 424 V446" marker-end="url(#ponta2)"/>
+          <rect class="caixa" x="10" y="450" width="300" height="56" rx="8"/><text x="24" y="475">API do Mercado Livre</text><text class="sub" x="24" y="495">OAuth com PKCE, só leitura</text>
+          <path class="seta trac" d="M160 506 V528" marker-end="url(#ponta2)"/>
+          <rect class="caixa espera" x="10" y="532" width="300" height="56" rx="8"/><text x="24" y="557">Shopee, TikTok Shop, Amazon</text><text class="sub" x="24" y="577">falta testar com loja real</text>
+        </svg>
+        <figcaption id="leg-mapa" class="legenda-mapa">O navegador recebe o site do Firebase Hosting, faz login no Firebase Auth e lê e grava no Firestore, sempre passando pelas regras de acesso. Para falar com o Mercado Livre, ele chama o Cloudflare Worker, que confere o login, usa os tokens guardados em coleções que o navegador não lê e devolve os pedidos página por página. A conexão com Shopee, TikTok Shop e Amazon segue o mesmo caminho e ainda falta ser testada com loja real.</figcaption>
+      </figure>
+
+      <h3 class="sub-titulo">Decisões que fazem diferença no resultado</h3>
+      <ol class="decisoes">
+        <li><div><strong>Um só lugar para a conta da curva ABC</strong><span>Planilha ou pedidos da conta conectada passam pela mesma função. Os valores são somados em centavos, para não acumular erro de arredondamento.</span></div></li>
+        <li><div><strong>Relatório gravado em partes</strong><span>Cada documento do Firestore aceita até 1 MiB. A análise vai em partes de até ~600 KB, e o documento principal só é gravado depois da última. As regras recusam um relatório sem todas as partes.</span></div></li>
+        <li><div><strong>Falhou uma página, não salva nada</strong><span>Os pedidos chegam página por página. Se qualquer página falhar, a análise inteira é cancelada: o vendedor nunca vê um faturamento pela metade.</span></div></li>
+        <li><div><strong>Pedido repetido conta uma vez</strong><span>A contagem usa o ID do pedido. Cancelado, devolvido ou sem pagamento sai da conta; reembolso parcial desconta só o valor devolvido.</span></div></li>
+        <li><div><strong>Planilha de qualquer marketplace</strong><span>O app reconhece as colunas dos relatórios de vendas do Mercado Livre, da Shopee, do TikTok Shop e da Amazon e deixa ajustar à mão. Aceita até 10 MB e 50 mil linhas por aba.</span></div></li>
+        <li><div><strong>Dado do banco tratado como não confiável</strong><span>Ao abrir uma análise, cada número é conferido de novo antes de ir para a tela: curva só pode ser A, B ou C, e valor só pode ser número.</span></div></li>
+      </ol>
+    </section>
+
+    <section id="seguranca" aria-labelledby="t-seg">
+      <h2 class="secao-titulo" id="t-seg">Segurança e qualidade</h2>
+      <p class="apoio">O produto lida com a conta de venda de outras pessoas. A regra que guiou tudo: o navegador nunca vê um token, e um cliente nunca vê os dados de outro.</p>
+      <div class="camadas">
+        <div class="camada forte"><h3>Tokens e segredos só no servidor</h3><p>Tokens das lojas e a chave do aplicativo ficam em coleções sem nenhuma regra de leitura. Só o Worker acessa, com uma conta de serviço que só tem permissão no banco.</p></div>
+        <div class="camada forte"><h3>Isolamento por cliente</h3><p>As regras do Firestore liberam cada loja, análise, custo e meta só para o dono e para a equipe. Um teste confere que o cliente A não enxerga nada do cliente B.</p></div>
+        <div class="camada forte"><h3>Conexão só de leitura</h3><p>A autorização padrão com o Mercado Livre pede só leitura. A escrita é pedida à parte, apenas para quem usa a publicação de anúncio.</p></div>
+        <div class="camada"><h3>OAuth com PKCE</h3><p>O código de autorização é de uso único, o estado é guardado só como hash e a conexão é concluída pelo mesmo navegador e pelo mesmo usuário que começaram.</p></div>
+        <div class="camada"><h3>O servidor confere tudo</h3><p>Valida o login do Firebase em cada chamada, aceita só a origem do site, limita o tamanho do pedido e limita as fotos a 300 por minuto por IP.</p></div>
+        <div class="camada"><h3>Dados que somem quando devem</h3><p>Excluir um cliente apaga login, perfil, conexão e análises. Uma rotina diária apaga o registro mínimo de contas excluídas há mais de 6 meses.</p></div>
+      </div>
+
+      <h3 class="sub-titulo">Os 240 testes, por arquivo</h3>
+      <div class="tabela" tabindex="0" role="region" aria-label="Tabela: testes por arquivo">
+        <table>
+          <caption class="sr">Testes automatizados por arquivo</caption>
+          <thead><tr><th scope="col">Arquivo</th><th scope="col">O que confere</th><th scope="col" class="n">Testes</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">ui</th><td>Telas montadas num navegador simulado (jsdom): importação, exportação para Excel, filtros, demonstração</td><td class="n">66</td></tr>
+            <tr><th scope="row">worker</th><td>Servidor: login, conexão, pedidos, publicação de anúncio sem duplicar, exclusão de cliente</td><td class="n">64</td></tr>
+            <tr><th scope="row">rules</th><td>Regras do Firestore no emulador: quem lê e quem grava cada coleção</td><td class="n">31</td></tr>
+            <tr><th scope="row">pricing</th><td>Lucro, margem, preço sugerido e médias pesadas pelas vendas</td><td class="n">24</td></tr>
+            <tr><th scope="row">core</th><td>Leitura de planilha, números em formato brasileiro, cálculo da curva ABC, relatório em partes</td><td class="n">19</td></tr>
+            <tr><th scope="row">insights</th><td>Alertas, nota dos anúncios, promoções e métricas</td><td class="n">14</td></tr>
+            <tr><th scope="row">ml</th><td>Pedidos do Mercado Livre: paginação, reembolso, falha que cancela tudo</td><td class="n">11</td></tr>
+            <tr><th scope="row">projection</th><td>Semanas, metas e plano de ações da projeção</td><td class="n">11</td></tr>
+          </tbody>
+          <tfoot><tr><th scope="row">Total</th><td>Rodados em 10/12/2026: todos passaram</td><td class="n">240</td></tr></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="t-aprendi">
+      <div class="aprendi">
+        <div>
+          <h2 class="secao-titulo" id="t-aprendi">O que aprendi</h2>
+          <ul class="lista-simples">
+            <li><strong>Regra de acesso também é código</strong><span>As regras do Firestore decidem quem vê o quê. Sem teste no emulador, eu só saberia de um erro quando alguém visse o dado errado.</span></li>
+            <li><strong>Resultado pela metade é pior que erro</strong><span>Um faturamento incompleto parece certo. Por isso a análise só é salva quando todas as páginas e partes chegaram.</span></li>
+            <li><strong>Limite da plataforma muda o desenho</strong><span>O teto de 1 MiB por documento levou ao relatório em partes, e o limite de 15 dias por consulta nas APIs dos novos marketplaces levou à busca em janelas.</span></li>
+            <li><strong>Duas abas podem renovar o mesmo token</strong><span>A renovação do acesso ao Mercado Livre ganhou uma trava curta, para duas chamadas ao mesmo tempo não estragarem a conexão.</span></li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="secao-titulo" id="t-proximos">Próximos passos</h2>
+          <ul class="lista-simples">
+            <li><strong>Testar a conexão com Shopee, TikTok Shop e Amazon</strong><span>Com loja real, assim que os aplicativos forem aprovados.</span></li>
+            <li><strong>Levar as outras telas para esses marketplaces</strong><span>Hoje precificação, alertas, nota, métricas, projeção e promoções são só do Mercado Livre.</span></li>
+            <li><strong>Rodar os testes a cada envio de código</strong><span>Os 240 testes rodam hoje no meu computador. O próximo passo é rodar sozinhos no GitHub a cada mudança.</span></li>
+            <li><strong>Medir o uso</strong><span>Quantas análises são feitas e onde as pessoas param, antes de escolher o que construir depois.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="t-stack">
+      <h2 class="secao-titulo" id="t-stack">Ferramentas</h2>
+      <dl class="stack">
+        <div><dt>Interface</dt><dd>JavaScript, HTML e CSS, empacotados com esbuild; exportação para Excel com ExcelJS</dd></div>
+        <div><dt>Login e dados</dt><dd>Firebase Hosting, Firebase Auth e Firestore com regras de segurança</dd></div>
+        <div><dt>Servidor</dt><dd>Cloudflare Workers, com armazenamento KV para fotos e uma rotina diária agendada</dd></div>
+        <div><dt>Integrações</dt><dd>API do Mercado Livre com OAuth e PKCE; Shopee, TikTok Shop e Amazon pela documentação oficial</dd></div>
+        <div><dt>Testes</dt><dd>node:test, jsdom e o emulador do Firebase com @firebase/rules-unit-testing</dd></div>
+        <div><dt>Análise</dt><dd>Curva ABC (Pareto 80/95), margem pesada pelas unidades vendidas, projeção por semanas</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>A Margem Viva é um produto meu. O código é privado, então esta página mostra só a arquitetura e as decisões: sem código, chaves, e-mails ou dados de lojas. Os prints são do app rodando no meu computador, com o emulador do Firebase e dados de exemplo.</p>
+    <p>Luan Carvalho · <a href="https://carvalhoo3.github.io/">portfólio</a> · <a href="https://margem-viva.web.app">site da Margem Viva</a> · <a href="https://github.com/CarvalhoO3/margem-viva-estudo">ver no GitHub</a> · <a href="https://github.com/CarvalhoO3/margem-viva-estudo/blob/main/README.en.md">English version</a></p>
+  </footer>
+</body>
+</html>
